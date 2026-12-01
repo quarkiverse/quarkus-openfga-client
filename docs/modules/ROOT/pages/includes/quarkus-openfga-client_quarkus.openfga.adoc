@@ -40,7 +40,7 @@ endif::add-copy-button-to-config-props[]
 --
 Store id or name for default `StoreClient` bean.
 
-If the provided property does not match the OpenFGA store id format (`^++[++ABCDEFGHJKMNPQRSTVWXYZ0-9++]{++26`$++}++) it will be treated as a store name and a matching store id will be resolved at runtime.
+If the provided property does not match the OpenFGA store id format (`^++[++ABCDEFGHJKMNPQRSTVWXYZ0-9++]{++26++}++$`) it will be treated as a store name and a matching store id will be resolved at runtime.
 
 
 ifdef::add-copy-button-to-env-var[]
