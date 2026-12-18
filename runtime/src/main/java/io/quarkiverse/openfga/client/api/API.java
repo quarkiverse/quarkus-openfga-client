@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import javax.annotation.Nullable;
@@ -279,8 +280,10 @@ public class API implements Closeable {
     public Multi<StreamedListObjectsResponse> streamedListObjects(String storeId, ListObjectsRequest request) {
         return Multi.createFrom().deferred(() -> {
             var errorBody = new AtomicReference<String>();
+            var receivedEvent = new AtomicBoolean();
             var parser = JsonParser.newParser().objectValueMode();
             var streamedResponses = parser.toMulti()
+                    .onItem().invoke(event -> receivedEvent.set(true))
                     .onItem().transformToMultiAndConcatenate(event -> decodeStreamedListObjects(event, errorBody));
             var completedRequest = serialize(request)
                     .onItem().transformToUni(body -> prepare(request("Streamed List Objects",
@@ -294,7 +297,11 @@ public class API implements Closeable {
                     .onItem().transformToMulti(response -> {
                         try {
                             checkStatus(response, ExpectedStatus.OK, errorBody.get());
-                            checkJSON(response);
+                            // OpenFGA leaves the gRPC content type in place when there are no results.
+                            var contentType = response.headers().get(CONTENT_TYPE);
+                            if (receivedEvent.get() || !"application/grpc".equalsIgnoreCase(contentType)) {
+                                checkJSON(response);
+                            }
                             return Multi.createFrom().<StreamedListObjectsResponse> empty();
                         } catch (Throwable error) {
                             return Multi.createFrom().failure(error);
