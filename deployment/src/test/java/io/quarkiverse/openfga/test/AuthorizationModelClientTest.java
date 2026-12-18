@@ -710,6 +710,19 @@ public class AuthorizationModelClientTest {
     }
 
     @Test
+    @DisplayName("Stream Objects Completes Without Matches")
+    public void streamObjectsWithoutMatches() {
+        var subscriber = authorizationModelClient.streamObjects(ListObjectsFilter.byObjectType(documentType)
+                .relation(RelationshipNames.WRITER)
+                .user(userMe))
+                .subscribe().withSubscriber(AssertSubscriber.create(1));
+
+        subscriber.awaitCompletion(ofSeconds(10))
+                .assertCompleted();
+        assertThat(subscriber.getItems()).isEmpty();
+    }
+
+    @Test
     @DisplayName("Stream Objects Matching Object Type, Relation, and User")
     public void streamObjectsMatchingObjectTypeRelationAndUser() {
         var aTupleDef = document123.define(RelationshipNames.WRITER, userMe);
